@@ -146,6 +146,66 @@ tel quel plutôt qu'à redécouvrir :
     méthodes via un switch dans le node group plutôt que choisir une
     seule approche définitive.
 
+## Fonctionnalité planifiée : connecteurs d'annotation (marqueurs)
+
+Discuté le 2026-08-25, pas encore codé. Objectif : pouvoir mettre en
+exergue une ou plusieurs communes (nom + infos choisies, ex. population)
+via un connecteur visuel (callout), construit en Geometry Nodes dans un
+**autre projet Blender actuellement en dev** (node group pas encore
+stable).
+
+**Principe architectural retenu** : ne pas dépendre de la structure
+interne de ce node group externe, pour la même raison que la décision
+verrouillée n°4 (`template.blend`) — elle peut encore changer. Le
+découplage se fait via un **objet "points de marqueurs" intermédiaire** :
+un mesh (1 vertex = 1 commune marquée), positionné au centroïde de
+chaque commune, portant un **attribut texte déjà pré-formaté** en Python
+(nom + attributs choisis concaténés, ex. `"Genève\nPopulation : 203 856"`).
+Le connecteur externe n'a plus qu'à lire cet unique attribut string par
+instance (`Named Attribute` → `String to Curves`), quel que soit le
+nombre/choix d'attributs affichés ou l'évolution du node group interne.
+Même logique que l'attribut `display_color` déjà utilisé pour la couleur.
+
+**Échelle à couvrir** : de 1 marqueur à ~2000 (toutes les communes
+suisses) ou 26 (cantons) — exclut un simple `EnumProperty`/dropdown
+classique, qui deviendrait injouable à cette taille.
+
+Éléments prévus :
+
+- `properties.py` : `GEODATA_PG_marker` (PropertyGroup) référençant une
+  commune via son attribut identifiant unique (pas son nom, qui peut être
+  dupliqué) + liste des attributs choisis à afficher pour ce marqueur.
+  `scene.geodata_to_gn_markers` en `CollectionProperty` + index actif,
+  pour piloter une `UIList`.
+- `panel.py` : `UIList` (filtre/recherche natif) pour gérer les marqueurs
+  actifs, boutons Ajouter (pop-up de recherche parmi les communes,
+  `invoke_search_popup` ou UIList filtrable — pas d'`EnumProperty` géant)
+  / Supprimer / ajout en masse (*Tout ajouter*, *Ajouter la sélection*
+  Edit Mode, filtre par condition sur attribut en V2 éventuelle), et
+  sous-panel du marqueur actif avec cases à cocher des attributs
+  disponibles (réutilise le scan de champs déjà fait à l'import).
+- `operators.py` : `GEODATA_OT_marker_add/_remove/_add_bulk`,
+  `GEODATA_OT_marker_search`, et surtout `GEODATA_OT_build_marker_points`
+  — calcule le centroïde de chaque commune marquée, construit/reconstruit
+  l'objet mesh de points, écrit l'attribut texte formaté. Idempotent
+  (rejouable après ajout/retrait de marqueurs sans tout casser).
+
+Ordre d'implémentation proposé : (1) PropertyGroup + collection, (2)
+UIList minimal ajout/suppression un par un pour valider le flux, (3)
+`GEODATA_OT_build_marker_points` testable seul dans Blender avec un
+`String to Curves` basique en guise de connecteur provisoire, (4)
+recherche + ajout en masse une fois le besoin à grande échelle confirmé
+comme réel, (5) câblage avec le connecteur définitif une fois stable côté
+autre projet.
+
+Points ouverts à trancher plus tard :
+
+- Positionnement fin : centroïde automatique suffisant, ou décalage
+  manuel par marqueur pour éviter les chevauchements sur communes denses
+  (fréquent pour ce type de callout cartographique) ?
+- Styliser différemment certains marqueurs (ex. commune mise en avant vs
+  le reste) ?
+
 ## Prochaines étapes (par ordre de priorité probable)
 
 1. Construire `template.blend` : node group Geometry Nodes (extrude
@@ -160,7 +220,11 @@ tel quel plutôt qu'à redécouvrir :
    "GeoData to Geometry Nodes", pas "Swiss Communes" — à vérifier qu'aucun
    résidu Suisse-centré ne traîne dans les noms de variables/objets).
 4. Support des trous/enclaves (optionnel, si besoin réel se présente).
-5. Préparation de la soumission Superhive (description, tags, captures
+5. Connecteurs d'annotation (marqueurs) — voir section dédiée ci-dessus.
+   La partie génération de l'objet "points de marqueurs" + attribut texte
+   est indépendante du connecteur externe et peut être développée sans
+   attendre qu'il se stabilise.
+6. Préparation de la soumission Superhive (description, tags, captures
    d'écran, vérification finale de conformité au guide extensions).
 
 ## Conventions de code à respecter
