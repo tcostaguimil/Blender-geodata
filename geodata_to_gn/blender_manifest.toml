@@ -1,0 +1,24 @@
+schema_version = "1.0.0"
+
+# Identifiant unique interne (minuscules, sans espace) - ne changera plus une fois publié
+id = "geodata_to_gn"
+name = "GeoData to Geometry Nodes"
+tagline = "Importe des polygones GeoJSON (communes, régions, etc.) avec leurs attributs comme données Geometry Nodes"
+version = "0.1.0"
+type = "add-on"
+
+maintainer = "Ton nom <ton@email.com>"
+
+# Version minimale de Blender supportée (Split to Instances, Is Edge Boundary, etc. -> 4.2+)
+blender_version_min = "4.2.0"
+
+# Licence obligatoire pour publication sur Superhive / extensions.blender.org
+license = [
+    "SPDX:GPL-2.0-or-later",
+]
+
+tags = ["Geometry Nodes", "Import-Export"]
+
+# Cet addon ne fait aucun appel réseau : la conversion shp/kml -> geojson
+# et la reprojection se font en amont via mapshaper (dans le navigateur de l'utilisateur),
+# pas depuis l'addon lui-même. On respecte donc nativement bpy.app.online_access.
